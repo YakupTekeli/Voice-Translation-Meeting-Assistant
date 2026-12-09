@@ -1,0 +1,13 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #f5f4ef; color: #193731; font: 17px/1.6 Inter, "Segoe UI", sans-serif }
+main { max-width: 1050px; margin: auto; padding: 28px clamp(16px,4vw,52px) }
+header,.controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px }
+header { padding-bottom: 18px; border-bottom: 1px solid #bccac3 }
+header span,footer { color: #52675e; font-size: 15px }
+h1 { font: 500 clamp(38px,6vw,64px)/1.1 Georgia,serif; margin: 56px 0 30px }
+.controls { background: #193e35; color: white; padding: 20px 26px; border-radius: 12px }
+button { font: inherit; padding: 8px 16px; border: 1px solid #c1cebf; border-radius: 6px; background: #edf5d9; color: #193731; cursor: pointer }
+button:disabled { opacity: .5; cursor: default }
+.panels { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,270px),1fr)); gap: 16px; margin: 20px 0 }
+.panels section { background: white; border: 1px solid #c9d2cc; border-radius: 12px; padding: 24px; min-height: 210px }
+h2 { font-size: 20px; margin: 0; border-bottom: 1px solid #dae0db; padding-bottom: 12px }
