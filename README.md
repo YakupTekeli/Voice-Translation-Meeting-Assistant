@@ -36,7 +36,7 @@ Click Start Meeting once and allow the microphone. Speak English; each sentence 
 
 ## Troubleshooting
 
-- **Audio played by this computer is not transcribed** (for example a video or a text-to-speech test): echo cancellation removes the computer's own sound from the microphone. Open http://127.0.0.1:8000/?echo=off to turn echo cancellation and noise suppression off.
+- **Audio played by this computer is not transcribed** (for example a video): echo cancellation removes the computer's own sound from the microphone. Open http://127.0.0.1:8000/?echo=off to turn echo cancellation and noise suppression off.
 - **Wrong or invented sentences:** set `SAVE_AUDIO=1` before `python app.py` to save every received segment to `recordings/` (ignored by Git) and listen to what the model heard.
 
 ## For the translation step
