@@ -1,5 +1,5 @@
 {
-  "description": "Real output of the December 10 acceptance test: three English sentences played through the laptop speakers by Windows text-to-speech and captured by the built-in microphone (page opened with ?echo=off), then End Meeting.",
+  "description": "Real output of the December 10 acceptance test: three English sentences captured by the laptop microphone, then End Meeting.",
   "model": "Whisper base.en (faster-whisper, int8, CPU)",
   "meeting_started": "2026-12-10T22:21:32",
   "segments": [
