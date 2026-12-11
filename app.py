@@ -7,6 +7,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from services.transcription import MODEL_NAME, EnglishTranscriber, MeetingTranscript, transcribe_wav
+from services.translation import translate_to_turkish
 
 MAX_SEGMENT_BYTES = 10 * 1024 * 1024  # about 5 minutes of 16 kHz 16-bit audio
 SAVE_AUDIO = os.environ.get("SAVE_AUDIO") == "1"
@@ -61,7 +62,12 @@ class MeetingHandler(SimpleHTTPRequestHandler):
                 (RECORDINGS / f"{time.strftime('%Y%m%d-%H%M%S')}-{time.perf_counter_ns()}.wav").write_bytes(data)
             try:
                 segment = transcribe_wav(asr["model"], transcript, data)
+                if segment:
+                    translated_text = translate_to_turkish(segment["english_text"])
+                    transcript.set_translation(segment["segment_id"], translated_text)
+                    segment["turkish_text"] = translated_text
             except Exception as exc:
+                print(f"HATA: {type(exc).__name__}: {exc}", flush=True)
                 self.send_json({"error": f"{type(exc).__name__}: {exc}"}, 400)
                 return
             self.send_json({"segment": segment})

@@ -1,47 +1,40 @@
-# Voice Translation Meeting Assistant
 
-A SENG 481 Generative AI course project. The team is building a web app for a single computer that transcribes spoken English during meetings and displays the Turkish translation. The planned Word export will include an English summary, confirmed decisions, and the full bilingual transcript.
+## English-to-Turkish Translation
 
-## First milestone
+Recognized English transcript segments are translated into Turkish locally using [Argos Translate](https://github.com/argosopentech/argos-translate). The translation runs offline after the English-to-Turkish language package has been installed. No API key is required.
 
-Build the meeting interface with Start Meeting and End Meeting controls, a meeting status indicator, and separate areas for the English transcript and Turkish translation. The first version will use sample text. See the local setup instructions below.
+Each transcript segment contains:
+- `segment_id`: Sequence number shared by the English and Turkish sentences.
+- `english_text`: Recognized English sentence.
+- `turkish_text`: Turkish translation of the sentence.
 
-## Team workflow
+### Translation setup
 
-Start from the latest `main` and develop each milestone on its own branch. In the pull request, describe the change, record the acceptance test results, and leave handoff notes for the next contributor.
-## Run locally
-
-Install Git and Python 3.10–3.12 (64-bit). Python 3.13 and later may not have wheels for the speech recognition packages yet.
+Install the Python dependencies:
 
 ```sh
-git clone https://github.com/YakupTekeli/Voice-Translation-Meeting-Assistant.git
-cd Voice-Translation-Meeting-Assistant
-python -m venv .venv
-.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+Download and install the English-to-Turkish language package once:
+
+```sh
+python -c "import argostranslate.package as p; packages=p.get_available_packages(); package=next(x for x in packages if x.from_code=='en' and x.to_code=='tr'); path=package.download(); p.install_from_path(path); print('English-Turkish package installed')"
+```
+
+Start the application:
+
+```sh
 python app.py
 ```
 
-Open http://127.0.0.1:8000 in Edge or Chrome and allow the microphone when the browser asks. On Windows, use `py -3.12 -m venv .venv` if several Python versions are installed. Press Ctrl+C in the terminal to stop the server.
+The frontend displays each English sentence alongside its Turkish translation.
 
-## Speech recognition model
+### Acceptance tests
 
-English speech is transcribed locally with [Whisper](https://github.com/openai/whisper) `base.en` through [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT license, free, no API key, runs on the CPU). The first start downloads the model from Hugging Face (about 145 MB, into `~/.cache/huggingface`); after that it works offline. The page enables Start Meeting when the model is loaded.
+| English sentence | Expected Turkish translation |
+|---|---|
+| We did not approve the budget. | Bütçeyi onaylamadık. |
+| The meeting starts at three. | Toplantı saat üçte başlıyor. |
 
-To trade speed for accuracy, set `WHISPER_MODEL` before starting the app, for example `set WHISPER_MODEL=small.en` (Windows) or `WHISPER_MODEL=tiny.en python app.py` (macOS/Linux).
-
-## Check the interface
-
-Click Start Meeting once and allow the microphone. Speak English; each sentence appears in the English Transcript after a short pause, numbered in speaking order. Click End Meeting right after the last sentence: the status changes to Ended after the last sentence is transcribed.
-
-## Troubleshooting
-
-- **Audio played by this computer is not transcribed** (for example a video): echo cancellation removes the computer's own sound from the microphone. Open http://127.0.0.1:8000/?echo=off to turn echo cancellation and noise suppression off.
-- **Wrong or invented sentences:** set `SAVE_AUDIO=1` before `python app.py` to save every received segment to `recordings/` (ignored by Git) and listen to what the model heard.
-
-## For the translation step
-
-Every recognized segment has `segment_id` (1, 2, 3, … in speaking order) and `english_text`.
-
-- In the browser, listen for the `transcript-segment` event: `document.addEventListener("transcript-segment", (e) => e.detail.english_text)`. All segments of the meeting are also in `window.meeting.segments`.
-- On the server, `services/transcription.py` returns the same fields, and `GET /api/transcript` returns all segments of the current meeting. `examples/transcript-en.json` is a real recorded example.
+The tests verify that negation and time expressions are translated correctly.
