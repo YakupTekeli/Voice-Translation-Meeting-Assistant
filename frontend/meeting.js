@@ -2,7 +2,7 @@ const start = document.querySelector("#start");
 const end = document.querySelector("#end");
 const statusLabel = document.querySelector("#status");
 const note = document.querySelector("#note");
-const english = document.querySelector("#english");
+const turkish = document.querySelector("#turkish");
 const footer = document.querySelector("footer");
 
 // Speech segmentation settings (16 kHz audio, 20 ms frames).
@@ -82,6 +82,7 @@ async function startMeeting() {
     await fetch("/api/meeting/start", { method: "POST" });
     meeting.segments = [];
     english.replaceChildren();
+    turkish.replaceChildren();
     resetVad();
     statusLabel.textContent = "Recording";
     end.disabled = false;
@@ -189,6 +190,10 @@ function addSegment(segment) {
     item.dataset.segmentId = segment.segment_id;
     item.textContent = segment.english_text;
     english.append(item);
+    const translatedItem = document.createElement("li");
+    translatedItem.dataset.segmentId = segment.segment_id;
+    translatedItem.textContent = segment.turkish_text || "";
+    turkish.append(translatedItem);
     document.dispatchEvent(new CustomEvent("transcript-segment", { detail: segment }));
 }
 
