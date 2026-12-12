@@ -13,6 +13,10 @@ After End Meeting, once the last sentence has been transcribed and translated,
 - ``bilingual_transcript``: the ordered English/Turkish pairs, for the Word
   document.
 
+The summary step (services/summarization.py) then stores the English
+``summary`` and confirmed ``decisions`` with the same meeting through
+``set_summary()``, so the Word export reads everything from one place.
+
 Completed meetings are also saved as JSON files in ``meetings/`` (ignored by
 Git), one file per session.
 """
@@ -44,6 +48,7 @@ class MeetingSession:
         self.started = _now()
         self.ended: datetime | None = None
         self.segments: list[dict] = []
+        self.summary: dict | None = None  # {"summary", "decisions", "model", "generated_ms"}
 
     @property
     def status(self) -> str:
@@ -114,6 +119,11 @@ class MeetingSession:
             "segment_count": len(self.segments),
             "full_english_text": self.full_english_text(),
             "bilingual_transcript": self.bilingual_transcript(),
+            # Filled in by the summary step; null and [] until then.
+            "summary": self.summary["summary"] if self.summary else None,
+            "decisions": list(self.summary["decisions"]) if self.summary else [],
+            "summary_model": self.summary["model"] if self.summary else None,
+            "summary_ms": self.summary["generated_ms"] if self.summary else None,
         }
 
 
@@ -151,10 +161,24 @@ class SessionStore:
         with session._lock:
             if session.ended is None:
                 session.ended = _now()
+        return self._save(session)
+
+    def set_summary(self, session_id: str, summary: dict) -> dict:
+        """Keep the summary and decisions with an ended meeting and save it again."""
+        session = self.get(session_id)
+        if session is None:
+            raise KeyError(f"Unknown meeting {session_id}")
+        if session.ended is None:
+            raise ValueError(f"Meeting {session_id} is still recording; end it first")
+        with session._lock:
+            session.summary = {**summary, "decisions": list(summary["decisions"])}
+        return self._save(session)
+
+    def _save(self, session: MeetingSession) -> dict:
         result = session.completed()
         if self.save_dir is not None:
             self.save_dir.mkdir(exist_ok=True)
-            path = self.save_dir / f"{result['meeting_started'][:10]}-{session_id}.json"
+            path = self.save_dir / f"{result['meeting_started'][:10]}-{session.session_id}.json"
             path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         return result
 

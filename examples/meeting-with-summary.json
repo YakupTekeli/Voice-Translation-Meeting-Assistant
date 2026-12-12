@@ -1,0 +1,77 @@
+{
+  "description": "Real output of the December 13 acceptance test: a four-sentence meeting run in the app, then End Meeting. \"We could meet on Monday\" is an option; \"We agreed to meet on Wednesday\" is the only confirmed decision.",
+  "models": "Whisper base.en (faster-whisper), Argos Translate en-tr and Qwen3.5 4B (Ollama)",
+  "session_id": "c4594909ec31",
+  "status": "ended",
+  "meeting_started": "2026-12-12T18:39:49",
+  "segments": [
+    {
+      "segment_id": 1,
+      "english_text": "Good afternoon, everyone.",
+      "turkish_text": "İyi öğleden sonra herkes.",
+      "received_at": "2026-12-12T18:39:54",
+      "offset_s": 5.0,
+      "duration_s": 2.94
+    },
+    {
+      "segment_id": 2,
+      "english_text": "Let's plan the next project review.",
+      "turkish_text": "Bir sonraki proje incelemesi planlayalım.",
+      "received_at": "2026-12-12T18:40:00",
+      "offset_s": 11.0,
+      "duration_s": 3.06
+    },
+    {
+      "segment_id": 3,
+      "english_text": "We could meet on Monday.",
+      "turkish_text": "Pazartesi günü buluşabiliriz.",
+      "received_at": "2026-12-12T18:40:01",
+      "offset_s": 12.0,
+      "duration_s": 2.16
+    },
+    {
+      "segment_id": 4,
+      "english_text": "We agreed to meet on Wednesday.",
+      "turkish_text": "Çarşamba günü buluşmayı kabul ettik.",
+      "received_at": "2026-12-12T18:40:05",
+      "offset_s": 16.0,
+      "duration_s": 2.54
+    }
+  ],
+  "meeting_ended": "2026-12-12T18:40:06",
+  "duration_s": 17.0,
+  "segment_count": 4,
+  "full_english_text": "Good afternoon, everyone. Let's plan the next project review. We could meet on Monday. We agreed to meet on Wednesday.",
+  "bilingual_transcript": [
+    {
+      "segment_id": 1,
+      "time": "18:39:54",
+      "english_text": "Good afternoon, everyone.",
+      "turkish_text": "İyi öğleden sonra herkes."
+    },
+    {
+      "segment_id": 2,
+      "time": "18:40:00",
+      "english_text": "Let's plan the next project review.",
+      "turkish_text": "Bir sonraki proje incelemesi planlayalım."
+    },
+    {
+      "segment_id": 3,
+      "time": "18:40:01",
+      "english_text": "We could meet on Monday.",
+      "turkish_text": "Pazartesi günü buluşabiliriz."
+    },
+    {
+      "segment_id": 4,
+      "time": "18:40:05",
+      "english_text": "We agreed to meet on Wednesday.",
+      "turkish_text": "Çarşamba günü buluşmayı kabul ettik."
+    }
+  ],
+  "summary": "The team discussed scheduling the next project review and considered meeting on Monday before settling on a different day.",
+  "decisions": [
+    "The project review will be held on Wednesday."
+  ],
+  "summary_model": "qwen3.5:4b",
+  "summary_ms": 12458
+}

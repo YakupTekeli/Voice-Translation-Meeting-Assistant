@@ -7,6 +7,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from services.session_store import SessionClosedError, SessionStore
+from services.summarization import MODEL_NAME as SUMMARY_MODEL
+from services.summarization import SummaryError, summarize_meeting
 from services.transcription import MODEL_NAME, EnglishTranscriber, transcribe_wav
 from services.translation import translate_to_turkish
 
@@ -39,7 +41,8 @@ class MeetingHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/api/status":
-            self.send_json({"ready": asr["model"] is not None, "model": MODEL_NAME, "error": asr["error"]})
+            self.send_json({"ready": asr["model"] is not None, "model": MODEL_NAME, "error": asr["error"],
+                            "summary_model": SUMMARY_MODEL})
         elif self.path == "/api/transcript":  # live transcript of the current meeting
             session = sessions.get()
             self.send_json(session.to_dict() if session else {"session_id": None, "segments": []})
@@ -73,6 +76,23 @@ class MeetingHandler(SimpleHTTPRequestHandler):
                 self.send_json(sessions.end(session_id))
             except KeyError:
                 self.send_json({"error": "Unknown meeting"}, 404)
+        elif self.path == "/api/meeting/summary":
+            # Called after /api/meeting/end: summary and confirmed decisions of the meeting.
+            session = sessions.get(self.read_json().get("session_id") or "")
+            if session is None:
+                self.send_json({"error": "Unknown meeting"}, 404)
+            elif session.ended is None:
+                self.send_json({"error": "End the meeting before creating its summary"}, 409)
+            elif session.summary is not None:  # already created: return it again
+                self.send_json(session.completed())
+            else:
+                try:
+                    summary = summarize_meeting(session.full_english_text())
+                except SummaryError as exc:
+                    print(f"Summary failed: {exc}", flush=True)
+                    self.send_json({"error": str(exc)}, 503)
+                    return
+                self.send_json(sessions.set_summary(session.session_id, summary))
         elif self.path == "/api/transcribe":
             session = sessions.get(self.headers.get("X-Session-Id"))
             if session is None:
