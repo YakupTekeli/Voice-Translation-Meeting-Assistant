@@ -5,6 +5,9 @@ const note = document.querySelector("#note");
 const english = document.querySelector("#english");
 const turkish = document.querySelector("#turkish");
 const footer = document.querySelector("footer");
+const summaryText = document.querySelector("#summary");
+const decisionList = document.querySelector("#decisions");
+const noDecisions = document.querySelector("#no-decisions");
 
 // Speech segmentation settings (16 kHz audio, 20 ms frames).
 const RATE = 16000;
@@ -21,7 +24,10 @@ const MIN_SPEECH_FRAMES = 10;    // ignore clicks shorter than 0.2 s
 // completed: set after End Meeting, once the last sentence is processed, with
 // full_english_text (for the summary) and bilingual_transcript (for the Word export);
 // it is also announced with a "meeting-completed" event on document.
-const meeting = { session_id: null, segments: [], completed: null };
+// summary: set when the English summary and confirmed decisions are ready,
+// {summary, decisions, summary_model, ...the completed meeting}; also announced
+// with a "summary-ready" event on document.
+const meeting = { session_id: null, segments: [], completed: null, summary: null };
 window.meeting = meeting;
 
 let audio = null;              // {stream, context, source, node} while recording
@@ -88,8 +94,10 @@ async function startMeeting() {
     meeting.session_id = session.session_id;
     meeting.segments = [];
     meeting.completed = null;
+    meeting.summary = null;
     english.replaceChildren();
     turkish.replaceChildren();
+    showSummary(null, "The English summary appears here after End Meeting.");
     resetVad();
     statusLabel.textContent = "Recording";
     end.disabled = false;
@@ -129,6 +137,45 @@ async function endMeeting() {
     showNote(meeting.completed.segment_count
         ? `Meeting ended with ${meeting.completed.segment_count} sentence(s). The full transcript is ready.`
         : "Meeting ended. No speech was recognized.");
+    await createSummary(meeting.completed.session_id);
+}
+
+// Ask the local generative model for the English summary and the confirmed decisions.
+async function createSummary(sessionId) {
+    showSummary(null, "Creating the meeting summary and decisions…");
+    try {
+        const response = await fetch("/api/meeting/summary", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session_id: sessionId }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        if (sessionId !== meeting.session_id) return;  // a new meeting has started meanwhile
+        meeting.summary = result;
+        showSummary(result);
+        document.dispatchEvent(new CustomEvent("summary-ready", { detail: result }));
+    } catch (error) {
+        if (sessionId === meeting.session_id) showSummary(null, `The summary could not be created: ${error.message}`, true);
+    }
+}
+
+function showSummary(result, message = "", isError = false) {
+    decisionList.replaceChildren();
+    noDecisions.hidden = true;
+    summaryText.classList.toggle("waiting", !result && !isError);
+    summaryText.classList.toggle("error", isError);
+    if (!result) {
+        summaryText.textContent = message;
+        return;
+    }
+    summaryText.textContent = result.summary;
+    for (const decision of result.decisions) {
+        const item = document.createElement("li");
+        item.textContent = decision;
+        decisionList.append(item);
+    }
+    noDecisions.hidden = result.decisions.length > 0;
 }
 
 // Resample the microphone stream to 16 kHz and feed it frame by frame to the detector.

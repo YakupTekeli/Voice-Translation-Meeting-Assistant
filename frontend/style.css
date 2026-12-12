@@ -12,8 +12,12 @@ button:disabled { opacity: .5; cursor: default }
 .panels section { background: white; border: 1px solid #c9d2cc; border-radius: 12px; padding: 24px; min-height: 210px }
 h2 { font-size: 20px; margin: 0; border-bottom: 1px solid #dae0db; padding-bottom: 12px }
 #note { margin: 12px 2px 0; color: #52675e; font-size: 15px; min-height: 1.6em }
-#note.error { color: #a3341f }
+#note.error, #summary.error { color: #a3341f }
 .transcript { margin: 14px 0 0; padding-left: 1.6em }
 .transcript li { padding: 4px 0 }
 .transcript li::marker { color: #52675e; font-size: 14px }
+.decisions { margin: 14px 0 0; padding-left: 1.6em }
+.decisions li { padding: 4px 0 }
+#summary, #no-decisions { margin: 14px 0 0 }
+#summary.waiting, #no-decisions { color: #52675e }
 .transcript:empty::before { content: "Start a meeting and speak English. Each sentence appears here."; display: block; margin-left: -1.6em; color: #52675e }

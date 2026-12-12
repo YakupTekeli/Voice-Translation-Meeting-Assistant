@@ -1,3 +1,52 @@
+# Voice Translation Meeting Assistant
+
+A SENG 481 Generative AI course project. The team is building a web app for a single computer that transcribes spoken English during meetings and displays the Turkish translation. The planned Word export will include an English summary, confirmed decisions, and the full bilingual transcript.
+
+## First milestone
+
+Build the meeting interface with Start Meeting and End Meeting controls, a meeting status indicator, and separate areas for the English transcript and Turkish translation. The first version will use sample text. See the local setup instructions below.
+
+## Team workflow
+
+Start from the latest `main` and develop each milestone on its own branch. In the pull request, describe the change, record the acceptance test results, and leave handoff notes for the next contributor.
+## Run locally
+
+Install Git and Python 3.10–3.12 (64-bit). Python 3.13 and later may not have wheels for the speech recognition packages yet.
+
+```sh
+git clone https://github.com/YakupTekeli/Voice-Translation-Meeting-Assistant.git
+cd Voice-Translation-Meeting-Assistant
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+Before the first start, also install the English-to-Turkish package (see *Translation setup*) and the summary model (see *Summary setup*).
+
+Open http://127.0.0.1:8000 in Edge or Chrome and allow the microphone when the browser asks. On Windows, use `py -3.12 -m venv .venv` if several Python versions are installed. Press Ctrl+C in the terminal to stop the server.
+
+## Speech recognition model
+
+English speech is transcribed locally with [Whisper](https://github.com/openai/whisper) `base.en` through [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT license, free, no API key, runs on the CPU). The first start downloads the model from Hugging Face (about 145 MB, into `~/.cache/huggingface`); after that it works offline. The page enables Start Meeting when the model is loaded.
+
+To trade speed for accuracy, set `WHISPER_MODEL` before starting the app, for example `set WHISPER_MODEL=small.en` (Windows) or `WHISPER_MODEL=tiny.en python app.py` (macOS/Linux).
+
+## Check the interface
+
+Click Start Meeting once and allow the microphone. Speak English; each sentence appears in the English Transcript after a short pause, numbered in speaking order. Click End Meeting right after the last sentence: the status changes to Ended after the last sentence is transcribed.
+
+## Troubleshooting
+
+- **Audio played by this computer is not transcribed** (for example a video): echo cancellation removes the computer's own sound from the microphone. Open http://127.0.0.1:8000/?echo=off to turn echo cancellation and noise suppression off.
+- **Wrong or invented sentences:** set `SAVE_AUDIO=1` before `python app.py` to save every received segment to `recordings/` (ignored by Git) and listen to what the model heard.
+
+## For the translation step
+
+Every recognized segment has `segment_id` (1, 2, 3, … in speaking order) and `english_text`.
+
+- In the browser, listen for the `transcript-segment` event: `document.addEventListener("transcript-segment", (e) => e.detail.english_text)`. All segments of the meeting are also in `window.meeting.segments`.
+- On the server, `services/transcription.py` returns the same fields, and `GET /api/transcript` returns all segments of the current meeting. `examples/transcript-en.json` is a real recorded example.
 
 ## English-to-Turkish Translation
 
@@ -66,3 +115,41 @@ python -m unittest tests.test_session_store -v
 ```
 
 The test records two meetings in a row and checks that the second transcript contains none of the first meeting's sentences, and that both outputs are complete and in order.
+
+## Meeting summary and decisions
+
+After End Meeting, once the full transcript is complete, the page calls `POST /api/meeting/summary`. `services/summarization.py` gives the meeting's `full_english_text` to a free generative model, **Qwen3.5 4B** (`qwen3.5:4b`, Apache 2.0), which runs locally through [Ollama](https://ollama.com). The model returns an English summary and the list of confirmed decisions, which appear under **Meeting Summary** and **Decisions**. Suggestions ("we could…"), questions and requests are not decisions, and when the meeting changes its mind only the final decision is kept. No API key is needed and the transcript never leaves the computer.
+
+### Summary setup
+
+1. Install Ollama from https://ollama.com/download (on Windows: `winget install Ollama.Ollama`). It keeps running in the background after installation.
+2. Download the model once (about 3.3 GB):
+
+   ```sh
+   ollama pull qwen3.5:4b
+   ```
+
+3. Start the app with `python app.py`. A summary takes about 10–30 seconds on a laptop CPU.
+
+To use another Ollama model, set `SUMMARY_MODEL` before starting the app, for example `set SUMMARY_MODEL=qwen3.5:9b` (Windows). Set `OLLAMA_HOST` if Ollama runs on another address.
+
+### For the Word export
+
+The summary and decisions are stored with the completed meeting, keyed by its `session_id`, next to `meeting_started` and `bilingual_transcript`:
+
+- In the browser, listen for the `summary-ready` event: `document.addEventListener("summary-ready", (e) => e.detail.decisions)`. The same object is in `window.meeting.summary`.
+- On the server, `GET /api/meetings/<session_id>` returns the meeting with `summary` (text), `decisions` (list of sentences, empty when nothing was decided) and `summary_model`. The file in `meetings/` is updated as well.
+- `examples/meeting-with-summary.json` is a real meeting with its transcript, summary and decisions.
+
+### Troubleshooting the summary
+
+- **"Cannot reach Ollama"**: start Ollama from the Start menu, then end a new meeting, or call `POST /api/meeting/summary` again with the meeting's `session_id`.
+- **"Model qwen3.5:4b is not installed"**: run `ollama pull qwen3.5:4b`.
+
+### Summary test
+
+```sh
+python -m unittest tests.test_summarization -v
+```
+
+The test checks that only the Wednesday decision is kept when "We could meet on Monday" is followed by "We agreed to meet on Wednesday", and that a meeting without a decision gets a summary and an empty decision list. The two model tests run only when Ollama is running.
