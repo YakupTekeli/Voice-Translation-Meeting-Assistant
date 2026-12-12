@@ -1,0 +1,71 @@
+{
+  "description": "Real output of the December 12 acceptance test: a four-sentence meeting recorded in Edge, then End Meeting. A second meeting started right after it contained none of these sentences.",
+  "models": "Whisper base.en (faster-whisper) and Argos Translate en-tr",
+  "session_id": "afd42d17d037",
+  "status": "ended",
+  "meeting_started": "2026-12-12T16:58:45",
+  "segments": [
+    {
+      "segment_id": 1,
+      "english_text": "Good morning, everyone.",
+      "turkish_text": "İyi sabah, herkes.",
+      "received_at": "2026-12-12T16:58:48",
+      "offset_s": 3,
+      "duration_s": 2.18
+    },
+    {
+      "segment_id": 2,
+      "english_text": "Let's start the weekly project meeting.",
+      "turkish_text": "Haftalık proje toplantısına başlayalım.",
+      "received_at": "2026-12-12T16:58:51",
+      "offset_s": 6,
+      "duration_s": 3.04
+    },
+    {
+      "segment_id": 3,
+      "english_text": "We did not approve the budget.",
+      "turkish_text": "Bütçeyi onaylamadık.",
+      "received_at": "2026-12-12T16:58:54",
+      "offset_s": 9,
+      "duration_s": 2.38
+    },
+    {
+      "segment_id": 4,
+      "english_text": "The meeting starts at 3.",
+      "turkish_text": "Toplantı 3.",
+      "received_at": "2026-12-12T16:58:56",
+      "offset_s": 11,
+      "duration_s": 2.36
+    }
+  ],
+  "meeting_ended": "2026-12-12T16:58:57",
+  "duration_s": 12,
+  "segment_count": 4,
+  "full_english_text": "Good morning, everyone. Let's start the weekly project meeting. We did not approve the budget. The meeting starts at 3.",
+  "bilingual_transcript": [
+    {
+      "segment_id": 1,
+      "time": "16:58:48",
+      "english_text": "Good morning, everyone.",
+      "turkish_text": "İyi sabah, herkes."
+    },
+    {
+      "segment_id": 2,
+      "time": "16:58:51",
+      "english_text": "Let's start the weekly project meeting.",
+      "turkish_text": "Haftalık proje toplantısına başlayalım."
+    },
+    {
+      "segment_id": 3,
+      "time": "16:58:54",
+      "english_text": "We did not approve the budget.",
+      "turkish_text": "Bütçeyi onaylamadık."
+    },
+    {
+      "segment_id": 4,
+      "time": "16:58:56",
+      "english_text": "The meeting starts at 3.",
+      "turkish_text": "Toplantı 3."
+    }
+  ]
+}
