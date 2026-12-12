@@ -2,6 +2,7 @@ const start = document.querySelector("#start");
 const end = document.querySelector("#end");
 const statusLabel = document.querySelector("#status");
 const note = document.querySelector("#note");
+const english = document.querySelector("#english");
 const turkish = document.querySelector("#turkish");
 const footer = document.querySelector("footer");
 
@@ -14,9 +15,13 @@ const END_SILENCE_FRAMES = 35;   // a 0.7 s pause ends a segment
 const MAX_SEGMENT_FRAMES = 750;  // cut segments longer than 15 s
 const MIN_SPEECH_FRAMES = 10;    // ignore clicks shorter than 0.2 s
 
-// Every recognized sentence of the current meeting: {segment_id, english_text, duration_s}.
-// Each new one is also announced with a "transcript-segment" event on document.
-const meeting = { segments: [] };
+// The current meeting. session_id comes from the server at Start Meeting.
+// segments: every recognized sentence {segment_id, english_text, turkish_text, offset_s, ...};
+// each new one is also announced with a "transcript-segment" event on document.
+// completed: set after End Meeting, once the last sentence is processed, with
+// full_english_text (for the summary) and bilingual_transcript (for the Word export);
+// it is also announced with a "meeting-completed" event on document.
+const meeting = { session_id: null, segments: [], completed: null };
 window.meeting = meeting;
 
 let audio = null;              // {stream, context, source, node} while recording
@@ -79,8 +84,10 @@ async function startMeeting() {
         return;
     }
 
-    await fetch("/api/meeting/start", { method: "POST" });
+    const session = await (await fetch("/api/meeting/start", { method: "POST" })).json();
+    meeting.session_id = session.session_id;
     meeting.segments = [];
+    meeting.completed = null;
     english.replaceChildren();
     turkish.replaceChildren();
     resetVad();
@@ -102,10 +109,25 @@ async function endMeeting() {
     vad.speaking = false;
     showNote("Transcribing the last sentence…");
     await pending;
+    // Every sentence is now transcribed and translated: close the session on the server.
+    try {
+        const response = await fetch("/api/meeting/end", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session_id: meeting.session_id }),
+        });
+        const completed = await response.json();
+        if (!response.ok) throw new Error(completed.error);
+        meeting.completed = completed;
+        document.dispatchEvent(new CustomEvent("meeting-completed", { detail: completed }));
+    } catch (error) {
+        showNote(`The meeting transcript could not be completed: ${error.message}`, true);
+    }
     statusLabel.textContent = "Ended";
     start.disabled = false;
-    showNote(meeting.segments.length
-        ? `Meeting ended with ${meeting.segments.length} English segment(s).`
+    if (!meeting.completed) return;
+    showNote(meeting.completed.segment_count
+        ? `Meeting ended with ${meeting.completed.segment_count} sentence(s). The full transcript is ready.`
         : "Meeting ended. No speech was recognized.");
 }
 
@@ -172,12 +194,17 @@ function handleFrame(frame) {
 // Segments are transcribed one after another so they keep their speaking order.
 function sendSegment(frames) {
     const wav = toWav(frames);
+    const sessionId = meeting.session_id;  // the meeting this audio belongs to
     pending = pending.then(async () => {
         try {
-            const response = await fetch("/api/transcribe", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav });
+            const response = await fetch("/api/transcribe", {
+                method: "POST",
+                headers: { "Content-Type": "audio/wav", "X-Session-Id": sessionId },
+                body: wav,
+            });
             const result = await response.json();
             if (!response.ok) throw new Error(result.error);
-            if (result.segment) addSegment(result.segment);
+            if (result.segment && sessionId === meeting.session_id) addSegment(result.segment);
         } catch (error) {
             showNote(`A segment could not be transcribed: ${error.message}`, true);
         }

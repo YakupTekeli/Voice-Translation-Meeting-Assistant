@@ -6,14 +6,15 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from services.transcription import MODEL_NAME, EnglishTranscriber, MeetingTranscript, transcribe_wav
+from services.session_store import SessionClosedError, SessionStore
+from services.transcription import MODEL_NAME, EnglishTranscriber, transcribe_wav
 from services.translation import translate_to_turkish
 
 MAX_SEGMENT_BYTES = 10 * 1024 * 1024  # about 5 minutes of 16 kHz 16-bit audio
 SAVE_AUDIO = os.environ.get("SAVE_AUDIO") == "1"
 RECORDINGS = Path(__file__).resolve().parent / "recordings"
 
-transcript = MeetingTranscript()
+sessions = SessionStore()  # one session per meeting, see services/session_store.py
 asr = {"model": None, "error": None}
 
 
@@ -39,16 +40,44 @@ class MeetingHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/api/status":
             self.send_json({"ready": asr["model"] is not None, "model": MODEL_NAME, "error": asr["error"]})
-        elif self.path == "/api/transcript":
-            self.send_json(transcript.to_dict())
+        elif self.path == "/api/transcript":  # live transcript of the current meeting
+            session = sessions.get()
+            self.send_json(session.to_dict() if session else {"session_id": None, "segments": []})
+        elif self.path == "/api/meetings":
+            self.send_json({"meetings": sessions.list_meetings()})
+        elif self.path.startswith("/api/meetings/"):  # completed transcript of one meeting
+            session = sessions.get(self.path.rsplit("/", 1)[-1])
+            if session is None:
+                self.send_json({"error": "Unknown meeting"}, 404)
+            else:
+                self.send_json(session.completed())
         else:
             super().do_GET()
 
+    def read_json(self):
+        size = int(self.headers.get("Content-Length", 0))
+        if not 0 < size <= 4096:
+            return {}
+        try:
+            return json.loads(self.rfile.read(size))
+        except ValueError:
+            return {}
+
     def do_POST(self):
         if self.path == "/api/meeting/start":
-            transcript.reset()
-            self.send_json(transcript.to_dict())
+            self.send_json(sessions.start().to_dict())
+        elif self.path == "/api/meeting/end":
+            # Called after the last sentence has been transcribed and translated.
+            session_id = self.read_json().get("session_id")
+            try:
+                self.send_json(sessions.end(session_id))
+            except KeyError:
+                self.send_json({"error": "Unknown meeting"}, 404)
         elif self.path == "/api/transcribe":
+            session = sessions.get(self.headers.get("X-Session-Id"))
+            if session is None:
+                self.send_json({"error": "Click Start Meeting first"}, 409)
+                return
             if asr["model"] is None:
                 self.send_json({"error": asr["error"] or "Speech recognition is still loading"}, 503)
                 return
@@ -61,15 +90,22 @@ class MeetingHandler(SimpleHTTPRequestHandler):
                 RECORDINGS.mkdir(exist_ok=True)
                 (RECORDINGS / f"{time.strftime('%Y%m%d-%H%M%S')}-{time.perf_counter_ns()}.wav").write_bytes(data)
             try:
-                segment = transcribe_wav(asr["model"], transcript, data)
-                if segment:
-                    translated_text = translate_to_turkish(segment["english_text"])
-                    transcript.set_translation(segment["segment_id"], translated_text)
-                    segment["turkish_text"] = translated_text
+                segment = transcribe_wav(asr["model"], session, data)
+            except SessionClosedError as exc:  # audio that arrived after End Meeting
+                self.send_json({"error": str(exc)}, 409)
+                return
             except Exception as exc:
                 print(f"HATA: {type(exc).__name__}: {exc}", flush=True)
                 self.send_json({"error": f"{type(exc).__name__}: {exc}"}, 400)
                 return
+            try:
+                if segment:
+                    translated_text = translate_to_turkish(segment["english_text"])
+                    session.set_translation(segment["segment_id"], translated_text)
+                    segment["turkish_text"] = translated_text
+            except Exception as exc:  # keep the English sentence even if translation fails
+                print(f"Translation failed: {type(exc).__name__}: {exc}", flush=True)
+                segment["translation_error"] = f"{type(exc).__name__}: {exc}"
             self.send_json({"segment": segment})
         else:
             self.send_json({"error": "Not found"}, 404)
