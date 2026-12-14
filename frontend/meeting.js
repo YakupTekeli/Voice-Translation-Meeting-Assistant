@@ -1,5 +1,6 @@
 const start = document.querySelector("#start");
 const end = document.querySelector("#end");
+const download = document.querySelector("#download");
 const statusLabel = document.querySelector("#status");
 const note = document.querySelector("#note");
 const english = document.querySelector("#english");
@@ -95,6 +96,7 @@ async function startMeeting() {
     meeting.segments = [];
     meeting.completed = null;
     meeting.summary = null;
+    download.disabled = true;
     english.replaceChildren();
     turkish.replaceChildren();
     showSummary(null, "The English summary appears here after End Meeting.");
@@ -157,7 +159,30 @@ async function createSummary(sessionId) {
         document.dispatchEvent(new CustomEvent("summary-ready", { detail: result }));
     } catch (error) {
         if (sessionId === meeting.session_id) showSummary(null, `The summary could not be created: ${error.message}`, true);
+    } finally {
+        // The document can be downloaded even without a summary: it keeps the full transcript.
+        if (sessionId === meeting.session_id) download.disabled = false;
     }
+}
+
+// Download the Word document of the meeting that has just ended.
+async function downloadDocument() {
+    download.disabled = true;
+    const sessionId = meeting.session_id;
+    try {
+        const response = await fetch(`/api/meetings/${sessionId}/word`);
+        if (!response.ok) throw new Error((await response.json()).error);
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(await response.blob());
+        link.download = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition"))?.[1] ?? "meeting.docx";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+        showNote(`Word document downloaded: ${link.download}`);
+    } catch (error) {
+        showNote(`The Word document could not be downloaded: ${error.message}`, true);
+    }
+    // A new meeting may have started while the file was being created.
+    if (sessionId === meeting.session_id && statusLabel.textContent === "Ended") download.disabled = false;
 }
 
 function showSummary(result, message = "", isError = false) {
@@ -294,4 +319,5 @@ resetVad();
 start.disabled = true;
 start.addEventListener("click", startMeeting);
 end.addEventListener("click", endMeeting);
+download.addEventListener("click", downloadDocument);
 checkModel();

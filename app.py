@@ -11,6 +11,8 @@ from services.summarization import MODEL_NAME as SUMMARY_MODEL
 from services.summarization import SummaryError, summarize_meeting
 from services.transcription import MODEL_NAME, EnglishTranscriber, transcribe_wav
 from services.translation import translate_to_turkish
+from services.word_export import CONTENT_TYPE as WORD_CONTENT_TYPE
+from services.word_export import build_document, file_name
 
 MAX_SEGMENT_BYTES = 10 * 1024 * 1024  # about 5 minutes of 16 kHz 16-bit audio
 SAVE_AUDIO = os.environ.get("SAVE_AUDIO") == "1"
@@ -39,6 +41,29 @@ class MeetingHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_word_document(self, session_id):
+        session = sessions.get(session_id)
+        if session is None:
+            self.send_json({"error": "Unknown meeting"}, 404)
+            return
+        if session.ended is None:
+            self.send_json({"error": "End the meeting before downloading its document"}, 409)
+            return
+        meeting = session.completed()
+        try:
+            body = build_document(meeting)
+        except Exception as exc:
+            print(f"Word export failed: {type(exc).__name__}: {exc}", flush=True)
+            self.send_json({"error": f"{type(exc).__name__}: {exc}"}, 500)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", WORD_CONTENT_TYPE)
+        self.send_header("Content-Disposition", f'attachment; filename="{file_name(meeting)}"')
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         if self.path == "/api/status":
             self.send_json({"ready": asr["model"] is not None, "model": MODEL_NAME, "error": asr["error"],
@@ -48,6 +73,8 @@ class MeetingHandler(SimpleHTTPRequestHandler):
             self.send_json(session.to_dict() if session else {"session_id": None, "segments": []})
         elif self.path == "/api/meetings":
             self.send_json({"meetings": sessions.list_meetings()})
+        elif self.path.startswith("/api/meetings/") and self.path.endswith("/word"):  # Word document
+            self.send_word_document(self.path.split("/")[-2])
         elif self.path.startswith("/api/meetings/"):  # completed transcript of one meeting
             session = sessions.get(self.path.rsplit("/", 1)[-1])
             if session is None:
