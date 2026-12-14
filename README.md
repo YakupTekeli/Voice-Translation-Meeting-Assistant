@@ -153,3 +153,22 @@ python -m unittest tests.test_summarization -v
 ```
 
 The test checks that only the Wednesday decision is kept when "We could meet on Monday" is followed by "We agreed to meet on Wednesday", and that a meeting without a decision gets a summary and an empty decision list. The two model tests run only when Ollama is running.
+
+## Word document
+
+After End Meeting, click **Download Word Document**. The button is enabled once the summary step has finished. `services/word_export.py` builds a `.docx` with [python-docx](https://github.com/python-openxml/python-docx) (MIT license, free) containing, in this order, the meeting date, **Meeting Summary**, **Decisions** and **Bilingual Transcript** (number, time, English, Turkish). If the summary could not be created, the document says so and still contains the full transcript. `examples/sample-meeting.docx` is the document of the meeting in `examples/meeting-with-summary.json`.
+
+If you installed the app before this step, run `pip install -r requirements.txt` again.
+
+- On the server, `GET /api/meetings/<session_id>/word` returns the document of an ended meeting of the current run.
+- To create it from a saved meeting file: `python -m services.word_export examples/meeting-with-summary.json examples/sample-meeting.docx`
+
+### Path to test (microphone to Word)
+
+Start the app, click **Start Meeting**, speak a few English sentences, click **End Meeting**, wait for the summary, click **Download Word Document** and open the file in Word. Check the Turkish characters, the first and last sentence, the summary and the decisions.
+
+### Word export test
+
+```sh
+python -m unittest tests.test_word_export -v
+```

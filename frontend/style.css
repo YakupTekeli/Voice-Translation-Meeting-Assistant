@@ -3,6 +3,7 @@ body { margin: 0; background: #f5f4ef; color: #193731; font: 17px/1.6 Inter, "Se
 main { max-width: 1050px; margin: auto; padding: 28px clamp(16px,4vw,52px) }
 header,.controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px }
 header { padding-bottom: 18px; border-bottom: 1px solid #bccac3 }
+.controls div { display: flex; flex-wrap: wrap; gap: 8px }
 header span,footer { color: #52675e; font-size: 15px }
 h1 { font: 500 clamp(38px,6vw,64px)/1.1 Georgia,serif; margin: 56px 0 30px }
 .controls { background: #193e35; color: white; padding: 20px 26px; border-radius: 12px }
