@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import threading
+from services.speakers import suggest
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -45,6 +46,7 @@ class MeetingSession:
     def __init__(self, session_id: str) -> None:
         self._lock = threading.Lock()
         self.session_id = session_id
+        self.features = {}
         self.started = _now()
         self.ended: datetime | None = None
         self.segments: list[dict] = []
@@ -93,6 +95,7 @@ class MeetingSession:
         return [
             {
                 "segment_id": s["segment_id"],
+                **({"speaker": s["speaker"]} if "speaker" in s else {}),
                 "time": s["received_at"][11:19],
                 "english_text": s["english_text"],
                 "turkish_text": s["turkish_text"],
@@ -121,6 +124,7 @@ class MeetingSession:
             "bilingual_transcript": self.bilingual_transcript(),
             # Filled in by the summary step; null and [] until then.
             "summary": self.summary["summary"] if self.summary else None,
+            "actions": self.summary.get("actions", []) if self.summary else [],
             "decisions": list(self.summary["decisions"]) if self.summary else [],
             "summary_model": self.summary["model"] if self.summary else None,
             "summary_ms": self.summary["generated_ms"] if self.summary else None,
@@ -161,6 +165,7 @@ class SessionStore:
         with session._lock:
             if session.ended is None:
                 session.ended = _now()
+                suggest(session.segments, session.features)
         return self._save(session)
 
     def set_summary(self, session_id: str, summary: dict) -> dict:
