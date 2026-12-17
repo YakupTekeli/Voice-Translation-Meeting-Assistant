@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 
 from services.session_store import SessionStore
-from services.summarization import (NO_SPEECH_SUMMARY, OLLAMA_URL, SummaryError, parse_reply,
+from services.summarization import (check_owners, NO_SPEECH_SUMMARY, OLLAMA_URL, SummaryError, parse_reply,
                                     summarize_meeting)
 
 
@@ -78,6 +78,24 @@ def ollama_running():
 
 
 @unittest.skipUnless(ollama_running(), "Ollama is not running")
+class ActionOwnerTest(unittest.TestCase):
+    TRANSCRIPT = ("[Yakup] We agreed that Mehmet will prepare the slides by Friday.\n"
+                  "[Ahmet Serdar] Yes, we decided to run the live test on Wednesday.\n"
+                  "[Buse] I will send him a report tomorrow.")
+
+    def test_reporting_a_team_decision_does_not_make_the_speaker_its_owner(self):
+        self.assertEqual(check_owners(["Ahmet Serdar | Run the live test | Wednesday"], self.TRANSCRIPT),
+                         ["Team | Run the live test | Wednesday"])
+
+    def test_first_person_commitments_and_named_owners_are_kept(self):
+        actions = ["Buse | Send him a report | tomorrow", "Mehmet | Prepare the slides | Friday"]
+        self.assertEqual(check_owners(actions, self.TRANSCRIPT), actions)
+
+    def test_transcript_without_speakers_is_left_unchanged(self):
+        self.assertEqual(check_owners(["Unknown | Meet | Wednesday"], "We agreed to meet on Wednesday."),
+                         ["Unknown | Meet | Wednesday"])
+
+
 class ModelAcceptanceTest(unittest.TestCase):
     def test_only_the_wednesday_decision_is_kept(self):
         result = summarize_meeting("We could meet on Monday. We agreed to meet on Wednesday.")
