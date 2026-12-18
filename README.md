@@ -1,3 +1,9 @@
+## Review build — issue #13
+
+After End Meeting, review each suggested speaker, type names in the rows and click Confirm Speakers before downloading. Empty labels become Unknown. This replaces the automatic summary step in the earlier milestones below. The summary now receives labeled turns and returns actions as well as decisions. Local NumPy grouping needs no extra model or account. It compares spectral profiles, cannot separate mixed voices and needs validation with people. Use one-second pauses. Speaker features are discarded after grouping. Leave SAVE_AUDIO unset. Local meetings may contain names.
+
+Run python -m unittest discover -v. See tests/test-results.md and docs/demo-script.md.
+
 # Voice Translation Meeting Assistant
 
 A SENG 481 Generative AI course project. The team is building a web app for a single computer that transcribes spoken English during meetings and displays the Turkish translation. The planned Word export will include an English summary, confirmed decisions, and the full bilingual transcript.

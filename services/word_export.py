@@ -94,9 +94,9 @@ def _add_transcript(document, pairs: list[dict]) -> None:
         cells = table.add_row().cells
         _set_cell(cells[0], str(pair["segment_id"]))
         _set_cell(cells[1], _clean(pair.get("time")))
-        _set_cell(cells[2], _clean(pair.get("english_text")))
+        _set_cell(cells[2], (_clean(pair.get("speaker")) + ": " if pair.get("speaker") else "") + _clean(pair.get("english_text")))
         turkish = _clean(pair.get("turkish_text"))
-        _set_cell(cells[3], turkish or NO_TRANSLATION, "tr-TR" if turkish else "en-US")
+        _set_cell(cells[3], ((_clean(pair.get("speaker")) + ": ") if pair.get("speaker") else "") + (turkish or NO_TRANSLATION), "tr-TR" if turkish else "en-US")
     for column, width in zip(table.columns, _WIDTHS):
         column.width = width
         for cell in column.cells:
@@ -147,6 +147,10 @@ def build_document(meeting: dict) -> bytes:
         # An empty list means "nothing was decided" only if a summary was made.
         document.add_paragraph(NO_DECISIONS if summary else NO_DECISIONS_AVAILABLE)
 
+    if meeting.get("actions"):
+        document.add_heading("Action Items", level=1)
+        for action in meeting["actions"]:
+            document.add_paragraph(_clean(action), style="List Bullet")
     document.add_heading("Bilingual Transcript", level=1)
     pairs = meeting.get("bilingual_transcript") or []
     if pairs:

@@ -1,4 +1,5 @@
 import json
+from services.speakers import profile, confirm
 import os
 import threading
 import time
@@ -86,7 +87,7 @@ class MeetingHandler(SimpleHTTPRequestHandler):
 
     def read_json(self):
         size = int(self.headers.get("Content-Length", 0))
-        if not 0 < size <= 4096:
+        if not 0 < size <= 1048576:
             return {}
         try:
             return json.loads(self.rfile.read(size))
@@ -105,7 +106,8 @@ class MeetingHandler(SimpleHTTPRequestHandler):
                 self.send_json({"error": "Unknown meeting"}, 404)
         elif self.path == "/api/meeting/summary":
             # Called after /api/meeting/end: summary and confirmed decisions of the meeting.
-            session = sessions.get(self.read_json().get("session_id") or "")
+            payload = self.read_json()
+            session = sessions.get(payload.get("session_id")) if payload.get("session_id") else None
             if session is None:
                 self.send_json({"error": "Unknown meeting"}, 404)
             elif session.ended is None:
@@ -114,7 +116,14 @@ class MeetingHandler(SimpleHTTPRequestHandler):
                 self.send_json(session.completed())
             else:
                 try:
-                    summary = summarize_meeting(session.full_english_text())
+                    if "names" in payload:
+                        try:
+                            confirm(session, payload["names"])
+                        except ValueError as exc:
+                            return self.send_json({"error": str(exc)}, 400)
+                        sessions._save(session)
+                    transcript = "\n".join(f"[{s.get('speaker','Unknown')}] {s['english_text']}" for s in session.ordered_segments())
+                    summary = summarize_meeting(transcript)
                 except SummaryError as exc:
                     print(f"Summary failed: {exc}", flush=True)
                     self.send_json({"error": str(exc)}, 503)
@@ -147,6 +156,13 @@ class MeetingHandler(SimpleHTTPRequestHandler):
                 return
             try:
                 if segment:
+                    try:
+                        feature = profile(data)
+                        with session._lock:
+                            if not session.ended:
+                                session.features[segment["segment_id"]] = feature
+                    except Exception as exc:
+                        print(f"Manual speaker review needed: {exc}")
                     translated_text = translate_to_turkish(segment["english_text"])
                     session.set_translation(segment["segment_id"], translated_text)
                     segment["turkish_text"] = translated_text

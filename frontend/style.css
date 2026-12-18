@@ -22,3 +22,6 @@ h2 { font-size: 20px; margin: 0; border-bottom: 1px solid #dae0db; padding-botto
 #summary, #no-decisions { margin: 14px 0 0 }
 #summary.waiting, #no-decisions { color: #52675e }
 .transcript:empty::before { content: "Start a meeting and speak English. Each sentence appears here."; display: block; margin-left: -1.6em; color: #52675e }
+#turns label {display:flex; gap:16px; align-items:baseline; margin:10px 0; overflow-wrap:anywhere}
+#turns input {width:32%; flex:none; font:inherit; padding:6px; border:1px solid #82958d; border-radius:5px}
+#review {margin:20px 0}

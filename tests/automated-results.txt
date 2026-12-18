@@ -1,0 +1,29 @@
+test_no_sentence_is_added_after_end_meeting (tests.test_session_store.SessionStoreTest.test_no_sentence_is_added_after_end_meeting) ... ok
+test_outputs_for_summary_and_word_export (tests.test_session_store.SessionStoreTest.test_outputs_for_summary_and_word_export) ... ok
+test_starting_a_new_meeting_ends_the_previous_one (tests.test_session_store.SessionStoreTest.test_starting_a_new_meeting_ends_the_previous_one) ... ok
+test_two_meetings_in_a_row_do_not_share_sentences (tests.test_session_store.SessionStoreTest.test_two_meetings_in_a_row_do_not_share_sentences) ... ok
+test_export (tests.test_speakers.ReviewTest.test_export) ... ok
+test_invalid_edit (tests.test_speakers.ReviewTest.test_invalid_edit) ... ok
+test_missing_label (tests.test_speakers.ReviewTest.test_missing_label) ... ok
+test_silence (tests.test_speakers.ReviewTest.test_silence) ... ok
+test_synthetic_grouping (tests.test_speakers.ReviewTest.test_synthetic_grouping) ... ok
+test_meeting_without_a_decision (tests.test_summarization.ModelAcceptanceTest.test_meeting_without_a_decision) ... skipped 'Ollama is not running'
+test_only_the_wednesday_decision_is_kept (tests.test_summarization.ModelAcceptanceTest.test_only_the_wednesday_decision_is_kept) ... skipped 'Ollama is not running'
+test_meeting_without_speech_does_not_call_the_model (tests.test_summarization.SummaryParsingTest.test_meeting_without_speech_does_not_call_the_model) ... ok
+test_summary_and_decisions_are_cleaned (tests.test_summarization.SummaryParsingTest.test_summary_and_decisions_are_cleaned) ... ok
+test_transcript_is_sent_to_the_model (tests.test_summarization.SummaryParsingTest.test_transcript_is_sent_to_the_model) ... ok
+test_unusable_model_output_is_an_error (tests.test_summarization.SummaryParsingTest.test_unusable_model_output_is_an_error) ... ok
+test_summary_is_kept_with_the_completed_meeting (tests.test_summarization.SummaryStorageTest.test_summary_is_kept_with_the_completed_meeting) ... ok
+test_date_and_sections_are_in_order (tests.test_word_export.WordExportTest.test_date_and_sections_are_in_order) ... ok
+test_file_name (tests.test_word_export.WordExportTest.test_file_name) ... ok
+test_meeting_without_a_decision (tests.test_word_export.WordExportTest.test_meeting_without_a_decision) ... ok
+test_meeting_without_speech (tests.test_word_export.WordExportTest.test_meeting_without_speech) ... ok
+test_missing_summary_is_not_reported_as_no_decisions (tests.test_word_export.WordExportTest.test_missing_summary_is_not_reported_as_no_decisions) ... ok
+test_missing_translation_and_control_characters (tests.test_word_export.WordExportTest.test_missing_translation_and_control_characters) ... ok
+test_summary_decisions_and_every_sentence (tests.test_word_export.WordExportTest.test_summary_decisions_and_every_sentence) ... ok
+test_turkish_characters_are_kept (tests.test_word_export.WordExportTest.test_turkish_characters_are_kept) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.367s
+
+OK (skipped=2)
