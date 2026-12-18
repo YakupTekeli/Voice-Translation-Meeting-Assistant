@@ -16,6 +16,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 
@@ -101,28 +102,37 @@ def parse_reply(text: str) -> tuple[str, list[str]]:
 
 SPEAKER_LINE = re.compile(r"^\[([^\]]+)\]\s*(.*)$")
 FIRST_PERSON = re.compile(r"\b(?:I|I'll|I'm|I am)\b")
+FIRST_PERSON_PLURAL = re.compile(r"\b(?:we|we'll|we're|let's)\b", re.IGNORECASE)
+
+
+def name_key(text: str) -> str:
+    """Compare names without case or accents, so "ALİ", "Ali" and "ali" match."""
+    text = unicodedata.normalize("NFKD", text.replace("ı", "i"))
+    return "".join(c for c in text if not unicodedata.combining(c)).casefold().strip()
 
 
 def check_owners(actions: list[str], transcript: str) -> list[str]:
-    """Give a task to Team when the model named a speaker who never took it.
+    """Correct a task the model gave to a speaker who never took it.
 
     The owner stays only if that speaker said something in the first person
     ("I will ...") or someone mentioned the name in the transcript. Reporting a
-    team decision ("we decided ...") does not make the speaker its owner.
+    team decision ("we decided ...") makes Team the owner; a request to someone
+    else ("please check ...") makes the owner Unknown.
     """
     spoken: dict[str, list[str]] = {}
     for line in transcript.splitlines():
         match = SPEAKER_LINE.match(line.strip())
         if match:
-            spoken.setdefault(match.group(1).strip().lower(), []).append(match.group(2))
-    words = " ".join(text for lines in spoken.values() for text in lines).lower()
+            spoken.setdefault(name_key(match.group(1)), []).append(match.group(2))
+    words = name_key(" ".join(text for lines in spoken.values() for text in lines))
     checked = []
     for action in actions:
         parts = [part.strip() for part in action.split("|")]
-        owner = parts[0].lower()
+        owner = name_key(parts[0])
         if (len(parts) == 3 and owner in spoken and owner not in words
                 and not any(FIRST_PERSON.search(text) for text in spoken[owner])):
-            parts[0] = "Team"
+            team = any(FIRST_PERSON_PLURAL.search(text) for text in spoken[owner])
+            parts[0] = "Team" if team else "Unknown"
         checked.append(" | ".join(parts))
     return checked
 

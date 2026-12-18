@@ -91,6 +91,11 @@ class ActionOwnerTest(unittest.TestCase):
         actions = ["Buse | Send him a report | tomorrow", "Mehmet | Prepare the slides | Friday"]
         self.assertEqual(check_owners(actions, self.TRANSCRIPT), actions)
 
+    def test_turkish_capital_letters_match_the_speaker(self):
+        self.assertEqual(check_owners(["Ali | Check the budget report | Not specified"],
+                                      "[ALİ] please check the budget report."),
+                         ["Unknown | Check the budget report | Not specified"])
+
     def test_transcript_without_speakers_is_left_unchanged(self):
         self.assertEqual(check_owners(["Unknown | Meet | Wednesday"], "We agreed to meet on Wednesday."),
                          ["Unknown | Meet | Wednesday"])
